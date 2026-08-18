@@ -11,9 +11,9 @@ Part of the [ruah](https://ruah.sh) ecosystem ([github.com/ruah-dev](https://git
 ## Install
 
 ```bash
-npm i -g @ruah-dev/verify
-# or, via the top-level ruah CLI (auto-discovers the verify namespace)
-npm i -g @ruah-dev/cli @ruah-dev/verify
+npm i -g @ruah-dev/verify   # also installs `ruah`
+ruah verify init
+ruah verify run
 ```
 
 Requires Node.js >= 18.
