@@ -1,6 +1,6 @@
 {
 	"name": "@ruah-dev/verify",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Independent verification of agent work \u2014 acceptance criteria vs evidence",
 	"type": "module",
 	"ruah": {

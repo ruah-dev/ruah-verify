@@ -4,6 +4,8 @@ All notable changes to `@ruah-dev/verify` are documented here.
 
 ## Unreleased
 
+## 0.1.1 — 2026-08-19
+
 ### Changed
 
 - README and `--help` now lead with the §0.7 question ("Did the agent
