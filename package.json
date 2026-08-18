@@ -1,11 +1,11 @@
 {
 	"name": "@ruah-dev/verify",
 	"version": "0.1.0",
-	"description": "Independent verification of agent work — acceptance criteria vs evidence",
+	"description": "Independent verification of agent work \u2014 acceptance criteria vs evidence",
 	"type": "module",
 	"ruah": {
 		"namespace": "verify",
-		"description": "Independent verification of agent work — acceptance criteria vs evidence"
+		"description": "Independent verification of agent work \u2014 acceptance criteria vs evidence"
 	},
 	"bin": {
 		"ruah-verify": "./bin/ruah-verify.js"
@@ -67,7 +67,7 @@
 		"node": ">=18.0.0"
 	},
 	"dependencies": {
-		"@ruah-dev/cli": "^1.2.0"
+		"@ruah-dev/cli": "github:ruah-dev/ruah-cli#v1.2.2"
 	},
 	"peerDependencies": {
 		"@ruah-dev/schema": "^0.1.0"
