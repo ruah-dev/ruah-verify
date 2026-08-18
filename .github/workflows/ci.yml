@@ -1,0 +1,53 @@
+# CI for @ruah-dev/verify
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    name: Build & Test (node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20.x, 22.x]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      # file:../ruah-schema must resolve before npm install
+      - name: Clone schema sibling
+        run: |
+          git clone --depth 1 https://github.com/ruah-dev/ruah-schema ../ruah-schema
+          cd ../ruah-schema
+          npm install
+          npm run build
+
+      - name: Install
+        run: npm install
+
+      - name: Build
+        run: npm run build
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: CLI smoke
+        run: |
+          node bin/ruah-verify.js --help
+          node bin/ruah-verify.js --version
+          mkdir -p /tmp/verify-smoke && cd /tmp/verify-smoke
+          node "$GITHUB_WORKSPACE/bin/ruah-verify.js" init --json
+          echo '[{"id":"node","description":"node runs","check":{"type":"command","cmd":"node --version","stdoutMatches":"v\\d+"}}]' > criteria.json
+          node "$GITHUB_WORKSPACE/bin/ruah-verify.js" run --criteria criteria.json --json
