@@ -1,19 +1,22 @@
-# ruah-verify M0 gap analysis (2026-08-18)
+# ruah-verify M0 gap analysis (2026-08-18, updated 2026-08-19)
 
-Engine exists (63 tests). README is already a product page — not a lie.
+Engine exists. M1–M3 code shipped. 2026-08-19 positioning: README / PLAN /
+`--help` lead with "Did the agent actually finish?"
 
 | Item | Status |
 |---|---|
 | command / file_exists / file_absent / tests_pass / build_passes | exists |
-| file_matches | **missing** (file_exists + contentMatches is the same job) |
-| json_valid | **missing** (json_path exists) |
-| no_diff | **missing** (git_diff_nonempty is the inverse) |
+| file_matches | exists |
+| json_valid | exists |
+| no_diff | exists |
 | unverifiable never silent | exists |
-| timeoutMs (default 120s) | exists as fail, not status `timeout` |
-| Parallel + stable order + `--serial` | **missing** (runner is sequential) |
-| Evidence bound | exists (400 chars) — raise to 2KB + note truncation |
-| cwd escape | **missing** |
-| `init` stack detection | **missing** (hardcoded npm starter) |
-| `report --format md` | **missing** |
-| Report `verdict` / `durationMs` / schemaVersion 1 | **partial** — existing shape kept, fields added |
+| timeoutMs (default 120s) | exists as status `timeout` |
+| Parallel + stable order + `--serial` | exists |
+| Evidence bound | exists (truncated with an explicit note) |
+| cwd escape | exists (`resolveInsideRoot`) |
+| `init` stack detection | exists (package.json / Cargo / pyproject / go.mod) |
+| `report --format md` | exists |
+| Report `verdict` / `durationMs` / schemaVersion 1 | **kept existing shape** — `verdicts` not `criteria`; `schemaVersion` is schema `0.1.0`; criteria file uses `"1"` |
 | Unknown check type | rejected as UserError (kept — typo should not become unverifiable) |
+| README / PLAN one-line question | exists (2026-08-19) |
+| Demo GIF / version bump / npm publish | **not done** |

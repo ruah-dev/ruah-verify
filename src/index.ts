@@ -1,6 +1,7 @@
 /**
- * @ruah-dev/verify — independent verification of agent work.
+ * @ruah-dev/verify — Did the agent actually finish?
  *
+ * Evidence per criterion, first-class unverifiable, stable JSON verdict.
  * "The agent says it's done — prove it."
  *
  * Public API:

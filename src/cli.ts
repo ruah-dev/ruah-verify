@@ -41,11 +41,11 @@ function parseArgs(argv: string[]): ParsedArgs {
 }
 
 const HELP = `
-ruah-verify — independent verification of agent work
+ruah-verify — Did the agent actually finish?
 
-"The agent says it's done — prove it." Runs acceptance criteria as real
-checks (commands, files, tests, builds, git diffs, JSON paths) and reports
-a verdict with evidence for every criterion.
+Not a thin wrapper over npm test. Each criterion returns evidence; anything
+that cannot be machine-checked is unverifiable (never a silent pass); the
+JSON verdict is stable for other tools. init reads package.json scripts.
 
 Usage:
   ruah-verify run [--criteria <file>] [--strict] [--json]

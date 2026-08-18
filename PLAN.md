@@ -1,6 +1,13 @@
 # ruah-verify — Deep Build Plan
 
-> Read first: `../GROK_BUILD_PLAN.md` §T2, `../ENGINEERING_STANDARDS.md`.
+> **Question it answers.** Did the agent actually finish?
+>
+> Not a thin `npm test` wrapper. The identity is exactly three things:
+> per-criterion evidence, first-class `unverifiable`, and a stable JSON
+> verdict. `init` from `package.json` (and other manifests) is the wedge.
+> Any work item that does not serve that question is rejected.
+>
+> Read first: `../GROK_BUILD_PLAN.md` §T2 + §0.7, `../ENGINEERING_STANDARDS.md`.
 > Package: `@ruah-dev/verify` · CLI: `ruah verify …` · Build slot: **T2**
 
 ## 1. Where the code is today (verified 2026-08-18)
@@ -14,6 +21,12 @@ Confirmed behaviors from its own suite: `--json` report, strict mode
 **M0 audit deliverable:** `docs/gap-analysis.md` mapping each criterion type and
 CLI command below to exists/partial/missing. The engine is largely built — the work
 is the adoption wedge (`init`), report ergonomics, and hardening.
+
+**Status 2026-08-19.** M0–M3 engine + `init` + `report --format md` are in
+source (see CHANGELOG Unreleased). Remaining for §4 release: version bump,
+git tag, npm publish, demo GIF (`files/demos/verify/` has a text session only).
+This file's report sketch below does **not** match the shipped JSON — keep
+the existing `verdicts` / `schemaVersion` from `@ruah-dev/schema` (see §8).
 
 ## 2. Product shape
 
@@ -106,3 +119,15 @@ Caption: "the agent says it's done — prove it."
 - No LLM judging, no flaky-test retry logic (that's the test suite's job), no
   CI-server ambitions. It orchestrates existing checks, nothing more.
 - Never let `unverifiable` silently count as pass — that's the product's soul.
+
+## 8. Plan-vs-code (keep; do not "fix" by renaming)
+
+Recorded because this file's sketch in §2 is a wish-shape, not the contract.
+
+| Plan said | Code does (shipped; consumers exist) |
+|---|---|
+| Report `schemaVersion: "1"` | Report `schemaVersion` is `@ruah-dev/schema` `SCHEMA_VERSION` (`0.1.0`). Criteria *file* from `init` uses `"1"`. |
+| Report field `criteria` | Report field is `verdicts`. `summary.pass` kept. Additive `verdict` + `durationMs`. |
+| Unknown type → `unverifiable` | Unknown type is `UserError`. A typo must not look like a human-review item. |
+| `init` writes a *commented* unverifiable example | JSON has no comments. `init` writes a real `unverifiable` criterion so the file teaches the concept. |
+| README "no criteria generation" | False after M2. `init` generates from `package.json` / Cargo / pyproject / go.mod. |

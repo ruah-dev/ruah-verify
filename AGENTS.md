@@ -2,7 +2,10 @@
 
 ## Project: @ruah-dev/verify
 
-Independent verification of agent work — acceptance criteria vs evidence. Runs criteria as real checks (commands, files, tests, builds, git diffs, JSON paths) and returns a verdict with evidence per criterion. CLI: `ruah-verify`.
+**Did the agent actually finish?** Independent referee — not a thin `npm test`
+wrapper. Identity: evidence per criterion, first-class `unverifiable`, stable
+JSON verdict. `init` reads `package.json` scripts. CLI: `ruah verify` /
+`ruah-verify`.
 
 ## Quality Gates
 

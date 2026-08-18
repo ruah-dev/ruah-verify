@@ -51,6 +51,22 @@ describe("ruah-verify CLI", () => {
 		assert.ok(res.stdout.includes("ruah-verify"));
 		assert.ok(res.stdout.includes("Usage:"));
 		assert.ok(res.stdout.includes("git_diff_nonempty"));
+		assert.ok(res.stdout.includes("Did the agent actually finish?"));
+		assert.ok(res.stdout.includes("unverifiable"));
+		assert.ok(res.stdout.includes("package.json"));
+	});
+
+	it("README leads with the one-line question and the three identity claims", () => {
+		const readme = readFileSync(
+			join(__dirname, "..", "..", "README.md"),
+			"utf-8",
+		);
+		assert.match(readme, /\*\*Did the agent actually finish\?\*\*/);
+		assert.match(readme, /Evidence per criterion/);
+		assert.match(readme, /`unverifiable` is first-class/);
+		assert.match(readme, /Stable JSON/);
+		assert.match(readme, /ruah verify init/);
+		assert.match(readme, /package\.json/);
 	});
 
 	it("-h is an alias for --help", () => {

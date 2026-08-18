@@ -4,6 +4,17 @@ All notable changes to `@ruah-dev/verify` are documented here.
 
 ## Unreleased
 
+### Changed
+
+- README and `--help` now lead with the §0.7 question ("Did the agent
+  actually finish?"). Leading as a generic "run your tests" CLI was a
+  positioning failure — `npm test` already does that. The identity is
+  per-criterion evidence, first-class `unverifiable`, and a stable JSON
+  verdict; `init` from `package.json` is the wedge.
+- README check-type table and CLI reference now match the shipped surface
+  (`file_matches`, `json_valid`, `no_diff`, `report`, `--serial`). The
+  old "no criteria generation" line contradicted `init`.
+
 ### Added
 
 - Check types: `file_matches`, `json_valid` (optional `@ruah-dev/schema` type),
