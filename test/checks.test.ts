@@ -358,3 +358,48 @@ describe("resolveJsonPath", () => {
 		assert.equal(resolveJsonPath(doc, "a.b[9]").found, false);
 	});
 });
+
+describe("new check types", () => {
+	it("file_matches requires a regex hit", () => {
+		writeFileSync(join(dir, "note.txt"), "hello world");
+		const ok = runCheck(
+			{ type: "file_matches", path: "note.txt", pattern: "hello" },
+			{ cwd: dir },
+		);
+		assert.equal(ok.status, "pass");
+		const bad = runCheck(
+			{ type: "file_matches", path: "note.txt", pattern: "goodbye" },
+			{ cwd: dir },
+		);
+		assert.equal(bad.status, "fail");
+	});
+
+	it("json_valid parses and optionally checks a schema type", () => {
+		writeFileSync(join(dir, "ok.json"), JSON.stringify({ name: "t1" }));
+		const parsed = runCheck(
+			{ type: "json_valid", file: "ok.json" },
+			{ cwd: dir },
+		);
+		assert.equal(parsed.status, "pass");
+		const asTask = runCheck(
+			{ type: "json_valid", file: "ok.json", schema: "task" },
+			{ cwd: dir },
+		);
+		assert.equal(asTask.status, "pass");
+		writeFileSync(join(dir, "not-task.json"), JSON.stringify({ nope: true }));
+		const bad = runCheck(
+			{ type: "json_valid", file: "not-task.json", schema: "task" },
+			{ cwd: dir },
+		);
+		assert.equal(bad.status, "fail");
+	});
+
+	it("command timeout becomes status timeout", () => {
+		const result = runCheck(
+			{ type: "command", cmd: "sleep 5", timeoutMs: 80 },
+			{ cwd: dir },
+		);
+		assert.equal(result.status, "timeout");
+		assert.match(result.evidence.detail, /timed out/);
+	});
+});

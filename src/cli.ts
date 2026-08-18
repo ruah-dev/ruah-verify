@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadCriteriaFile } from "./criteria.js";
 import { UserError } from "./errors.js";
 import { initCriteriaFile } from "./init.js";
+import { renderMarkdown } from "./report.js";
 import { verify } from "./runner.js";
 import type { Criterion, Verdict, VerifyReport } from "./types.js";
 import { VERSION } from "./version.js";
@@ -55,21 +57,29 @@ Usage:
       that cannot be machine-checked is flagged "unverifiable".
 
   ruah-verify init [--force] [--json]
-      Write a starter .ruah/verify.json into the current repo.
+      Detect the stack and write .ruah/verify.json
+
+  ruah-verify report <file> [--format md] [--json]
+      Render a saved report JSON as markdown (PR-comment ready)
 
 Check types (in .ruah/verify.json):
   command            run a shell command, expect exit code (+ stdout regex)
   file_exists        a path/glob matches (+ optional content regex)
   file_absent        no file matches the path/glob
+  file_matches       file content matches a regex
   tests_pass         npm test (or custom cmd) exits 0
   build_passes       npm run build (or custom cmd) exits 0
   git_diff_nonempty  working tree changed (optionally scoped by globs)
+  no_diff            command leaves git status --porcelain empty
   json_path          dot-path in a JSON file exists / equals / matches
+  json_valid         file is JSON (optional canonical schema type)
   unverifiable       explicitly human-only — always flagged in the report
 
 Options:
   --criteria <file>  Criteria file for "run" (default: .ruah/verify.json)
   --strict           Unverifiable criteria fail the overall verdict
+  --serial           Run criteria one at a time (default is parallel)
+  --format md        For report: markdown table
   --json             Machine-readable JSON on stdout (logs go to stderr)
   --help, -h         Show this help
   --version, -v      Show version
@@ -86,6 +96,12 @@ function statusMark(status: Verdict["status"]): string {
 	}
 	if (status === "fail") {
 		return "FAIL";
+	}
+	if (status === "timeout") {
+		return "TIME";
+	}
+	if (status === "skipped") {
+		return "SKIP";
 	}
 	return "????";
 }
@@ -115,7 +131,8 @@ function printHumanReport(report: VerifyReport): void {
 			"  (unverifiable criteria need human review — use --strict to make them fail)",
 		);
 	}
-	console.log(`  VERDICT: ${s.pass ? "PASS" : "FAIL"}`);
+	const overall = report.verdict ?? (s.pass ? "pass" : "fail");
+	console.log(`  VERDICT: ${overall === "fail" ? "FAIL" : "PASS"}`);
 }
 
 async function runAndReport(
@@ -134,6 +151,7 @@ async function runAndReport(
 		cwd: process.cwd(),
 		strict,
 		source,
+		parallel: flags.serial !== true,
 	});
 
 	if (json) {
@@ -165,6 +183,40 @@ async function cmdTask(args: ParsedArgs): Promise<number> {
 	const task = findTask(workflow, taskId);
 	const criteria = criteriaFromTask(task);
 	return runAndReport(criteria, `${workflowPath}#${taskId}`, args.flags);
+}
+
+function cmdReport(args: ParsedArgs): number {
+	const file = args._[1];
+	if (!file) {
+		throw new UserError("usage: ruah-verify report <file> [--format md]");
+	}
+	if (!existsSync(file)) {
+		throw new UserError(`report file not found: ${file}`);
+	}
+	let report: VerifyReport;
+	try {
+		report = JSON.parse(readFileSync(file, "utf-8")) as VerifyReport;
+	} catch (err) {
+		const detail = err instanceof Error ? err.message : String(err);
+		throw new UserError(`report is not valid JSON: ${detail}`);
+	}
+	const format =
+		typeof args.flags.format === "string" ? args.flags.format : "md";
+	if (format !== "md") {
+		throw new UserError(`unsupported --format ${format} (try md)`);
+	}
+	if (args.flags.json === true) {
+		console.log(
+			JSON.stringify(
+				{ format: "md", markdown: renderMarkdown(report) },
+				null,
+				2,
+			),
+		);
+	} else {
+		console.log(renderMarkdown(report).trimEnd());
+	}
+	return report.summary.pass ? 0 : 1;
 }
 
 function cmdInit(args: ParsedArgs): number {
@@ -214,6 +266,9 @@ async function main(): Promise<void> {
 				break;
 			case "init":
 				exitCode = cmdInit(args);
+				break;
+			case "report":
+				exitCode = cmdReport(args);
 				break;
 			default:
 				console.error(`Unknown command: ${command}`);

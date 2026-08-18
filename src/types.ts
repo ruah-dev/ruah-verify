@@ -12,10 +12,13 @@ export const CHECK_TYPES = [
 	"command",
 	"file_exists",
 	"file_absent",
+	"file_matches",
 	"tests_pass",
 	"build_passes",
 	"git_diff_nonempty",
+	"no_diff",
 	"json_path",
+	"json_valid",
 	"unverifiable",
 ] as const;
 
@@ -49,6 +52,32 @@ export interface FileAbsentCheck {
 	type: "file_absent";
 	/** File path or glob, relative to the verification cwd. */
 	path: string;
+}
+
+/** Pass when a file's content matches a regex. */
+export interface FileMatchesCheck {
+	type: "file_matches";
+	path: string;
+	/** Regex source the file content must match. */
+	pattern: string;
+}
+
+/** Pass when a JSON file parses, optionally as a canonical schema type. */
+export interface JsonValidCheck {
+	type: "json_valid";
+	file: string;
+	/** Canonical schema type from @ruah-dev/schema, when set. */
+	schema?: "workflow" | "task" | "claim" | "artifact" | "trace" | "policy";
+}
+
+/**
+ * Pass when a command leaves the git worktree clean (formatter idempotence).
+ * Runs `cmd` then asserts `git status --porcelain` is empty.
+ */
+export interface NoDiffCheck {
+	type: "no_diff";
+	cmd: string;
+	timeoutMs?: number;
 }
 
 /** Run the test suite; pass on exit code 0. */
@@ -103,10 +132,13 @@ export type Check =
 	| CommandCheck
 	| FileExistsCheck
 	| FileAbsentCheck
+	| FileMatchesCheck
 	| TestsPassCheck
 	| BuildPassesCheck
 	| GitDiffNonemptyCheck
+	| NoDiffCheck
 	| JsonPathCheck
+	| JsonValidCheck
 	| UnverifiableCheck;
 
 /** One acceptance criterion: an id, a human description, and a machine check. */
@@ -117,10 +149,17 @@ export interface Criterion {
 	description: string;
 	/** The machine check that produces evidence. */
 	check: Check;
+	/** Optional cwd relative to the verification root. May not escape it. */
+	cwd?: string;
 }
 
 /** Verdict status for one criterion. */
-export type VerdictStatus = "pass" | "fail" | "unverifiable";
+export type VerdictStatus =
+	| "pass"
+	| "fail"
+	| "unverifiable"
+	| "timeout"
+	| "skipped";
 
 /** Evidence collected while evaluating a check. */
 export interface Evidence {
@@ -138,6 +177,8 @@ export interface Verdict {
 	description: string;
 	status: VerdictStatus;
 	evidence: Evidence;
+	/** Wall time for this criterion, when measured. */
+	durationMs?: number;
 }
 
 /** Aggregated result across all criteria. */
@@ -148,6 +189,7 @@ export interface VerifySummary {
 	passed: number;
 	failed: number;
 	unverifiable: number;
+	timeout?: number;
 }
 
 /** The full verification report. */
@@ -164,6 +206,8 @@ export interface VerifyReport {
 	verifiedAt: string;
 	/** Whether strict mode (unverifiable counts as not-pass) was active. */
 	strict: boolean;
+	/** Overall verdict. Additive; `summary.pass` stays for existing consumers. */
+	verdict?: "pass" | "fail" | "pass-with-unverifiable";
 	verdicts: Verdict[];
 	summary: VerifySummary;
 }
@@ -178,4 +222,8 @@ export interface VerifyOptions {
 	strict?: boolean;
 	/** Label recorded as the report source. */
 	source?: string;
+	/** Run criteria concurrently. Default true; `--serial` sets false. */
+	parallel?: boolean;
+	/** Injected clock for deterministic reports. */
+	now?: () => number;
 }

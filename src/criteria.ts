@@ -54,6 +54,28 @@ function validateCheck(
 				return null;
 			}
 			break;
+		case "file_matches":
+			if (typeof value.path !== "string" || value.path.trim() === "") {
+				errors.push(`${label}: file_matches requires a non-empty "path"`);
+				return null;
+			}
+			if (typeof value.pattern !== "string" || value.pattern === "") {
+				errors.push(`${label}: file_matches requires a non-empty "pattern"`);
+				return null;
+			}
+			break;
+		case "json_valid":
+			if (typeof value.file !== "string" || value.file.trim() === "") {
+				errors.push(`${label}: json_valid requires a non-empty "file"`);
+				return null;
+			}
+			break;
+		case "no_diff":
+			if (typeof value.cmd !== "string" || value.cmd.trim() === "") {
+				errors.push(`${label}: no_diff requires a non-empty "cmd"`);
+				return null;
+			}
+			break;
 		case "json_path":
 			if (typeof value.file !== "string" || value.file.trim() === "") {
 				errors.push(
@@ -136,7 +158,8 @@ export function parseCriteria(raw: unknown, sourceLabel: string): Criterion[] {
 		if (!check) {
 			continue;
 		}
-		criteria.push({ id, description, check });
+		const cwd = typeof item.cwd === "string" ? item.cwd : undefined;
+		criteria.push({ id, description, check, ...(cwd ? { cwd } : {}) });
 	}
 
 	if (errors.length > 0) {

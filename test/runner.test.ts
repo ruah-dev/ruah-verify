@@ -69,7 +69,9 @@ describe("verify", () => {
 			passed: 1,
 			failed: 1,
 			unverifiable: 1,
+			timeout: 0,
 		});
+		assert.equal(report.verdict, "fail");
 	});
 
 	it("passes overall when nothing fails (unverifiable allowed by default)", async () => {
@@ -87,6 +89,53 @@ describe("verify", () => {
 		assert.equal(report.summary.pass, false);
 		assert.equal(report.summary.failed, 0);
 		assert.equal(report.strict, true);
+		assert.equal(report.verdict, "fail");
+	});
+
+	it("sets pass-with-unverifiable when nothing failed", async () => {
+		const report = await verify([criteria[0], criteria[2]], { cwd: dir });
+		assert.equal(report.verdict, "pass-with-unverifiable");
+	});
+
+	it("keeps declaration order under parallel execution", async () => {
+		const report = await verify(
+			[
+				{
+					id: "z",
+					description: "",
+					check: { type: "command", cmd: "echo z" },
+				},
+				{
+					id: "a",
+					description: "",
+					check: { type: "command", cmd: "echo a" },
+				},
+			],
+			{ cwd: dir, parallel: true, now: () => 0 },
+		);
+		assert.deepEqual(
+			report.verdicts.map((v) => v.id),
+			["z", "a"],
+		);
+		assert.equal(report.verifiedAt, "1970-01-01T00:00:00.000Z");
+	});
+
+	it("refuses a criterion cwd that escapes the root", async () => {
+		await assert.rejects(
+			() =>
+				verify(
+					[
+						{
+							id: "escape",
+							description: "",
+							check: { type: "command", cmd: "echo hi" },
+							cwd: "../",
+						},
+					],
+					{ cwd: dir },
+				),
+			UserError,
+		);
 	});
 });
 

@@ -46,6 +46,16 @@ ruah-verify 0.1.0 — /your-repo/.ruah/verify.json
 
 Exit code is `0` only when zero criteria failed — wire it straight into CI or an agent loop.
 
+### GitHub Actions
+
+```yaml
+- name: ruah-verify
+  run: npx @ruah-dev/verify run --json
+```
+
+`ruah-verify report last.json --format md` turns a saved JSON report into a
+PR-comment table with collapsed evidence.
+
 ### JSON output (composable)
 
 Every command supports `--json`: pure machine-readable JSON on stdout, logs on stderr.

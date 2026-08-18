@@ -29,7 +29,13 @@ export {
 } from "./criteria.js";
 export { UserError } from "./errors.js";
 export { findMatches, globToRegExp, listFiles, matchGlob } from "./glob.js";
-export { type InitResult, initCriteriaFile } from "./init.js";
+export {
+	detectStackCriteria,
+	type InitResult,
+	initCriteriaFile,
+} from "./init.js";
+export { resolveInsideRoot } from "./paths.js";
+export { renderMarkdown } from "./report.js";
 export { verify } from "./runner.js";
 export type {
 	BuildPassesCheck,
@@ -40,8 +46,11 @@ export type {
 	Evidence,
 	FileAbsentCheck,
 	FileExistsCheck,
+	FileMatchesCheck,
 	GitDiffNonemptyCheck,
 	JsonPathCheck,
+	JsonValidCheck,
+	NoDiffCheck,
 	TestsPassCheck,
 	UnverifiableCheck,
 	Verdict,

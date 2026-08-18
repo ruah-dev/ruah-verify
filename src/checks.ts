@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { validate } from "@ruah-dev/schema";
 import { findMatches, globToRegExp } from "./glob.js";
 import type {
 	BuildPassesCheck,
@@ -9,8 +10,11 @@ import type {
 	Evidence,
 	FileAbsentCheck,
 	FileExistsCheck,
+	FileMatchesCheck,
 	GitDiffNonemptyCheck,
 	JsonPathCheck,
+	JsonValidCheck,
+	NoDiffCheck,
 	TestsPassCheck,
 	UnverifiableCheck,
 	VerdictStatus,
@@ -33,7 +37,8 @@ export interface CheckContext {
 	timeoutMs?: number;
 }
 
-const EXCERPT_MAX = 400;
+/** Last ~2KB of captured output — truncation is noted in the excerpt. */
+const EXCERPT_MAX = 2048;
 
 function excerptOf(text: string, max = EXCERPT_MAX): string {
 	const trimmed = text.trim();
@@ -58,6 +63,14 @@ function pass(type: string, detail: string, excerpt?: string): CheckResult {
 
 function fail(type: string, detail: string, excerpt?: string): CheckResult {
 	return { status: "fail", evidence: { type, detail, excerpt } };
+}
+
+function timeoutResult(
+	type: string,
+	detail: string,
+	excerpt?: string,
+): CheckResult {
+	return { status: "timeout", evidence: { type, detail, excerpt } };
 }
 
 function runShellCommand(
@@ -85,13 +98,18 @@ function runShellCommand(
 	const combined = stderr ? `${stdout}\n${stderr}` : stdout;
 
 	if (result.error) {
-		const reason =
-			"code" in result.error && result.error.code === "ETIMEDOUT"
-				? `timed out after ${timeout}ms`
-				: result.error.message;
+		const timedOut =
+			"code" in result.error && result.error.code === "ETIMEDOUT";
+		if (timedOut) {
+			return timeoutResult(
+				type,
+				`\`${cmd}\` timed out after ${timeout}ms`,
+				excerptOf(combined),
+			);
+		}
 		return fail(
 			type,
-			`\`${cmd}\` did not complete: ${reason}`,
+			`\`${cmd}\` did not complete: ${result.error.message}`,
 			excerptOf(combined),
 		);
 	}
@@ -418,6 +436,72 @@ function checkJsonPath(check: JsonPathCheck, ctx: CheckContext): CheckResult {
 	);
 }
 
+function checkFileMatches(
+	check: FileMatchesCheck,
+	ctx: CheckContext,
+): CheckResult {
+	const result = checkFileExists(
+		{
+			type: "file_exists",
+			path: check.path,
+			contentMatches: check.pattern,
+		},
+		ctx,
+	);
+	return {
+		...result,
+		evidence: { ...result.evidence, type: "file_matches" },
+	};
+}
+
+function checkJsonValid(check: JsonValidCheck, ctx: CheckContext): CheckResult {
+	const file = join(ctx.cwd, check.file);
+	if (!existsSync(file)) {
+		return fail("json_valid", `file not found: ${check.file}`);
+	}
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(readFileSync(file, "utf-8"));
+	} catch (err) {
+		const detail = err instanceof Error ? err.message : String(err);
+		return fail("json_valid", `${check.file} is not valid JSON: ${detail}`);
+	}
+	if (check.schema) {
+		const result = validate(check.schema, parsed);
+		if (!result.ok) {
+			return fail(
+				"json_valid",
+				`${check.file} failed ${check.schema} schema`,
+				excerptOf(
+					result.errors.map((e) => `${e.path}: ${e.message}`).join("\n"),
+				),
+			);
+		}
+		return pass(
+			"json_valid",
+			`${check.file} is valid JSON and a valid ${check.schema}`,
+		);
+	}
+	return pass("json_valid", `${check.file} is valid JSON`);
+}
+
+function checkNoDiff(check: NoDiffCheck, ctx: CheckContext): CheckResult {
+	const ran = runShellCommand("no_diff", check.cmd, ctx, {
+		timeoutMs: check.timeoutMs,
+	});
+	if (ran.status !== "pass") return ran;
+	const status = git(["status", "--porcelain"], ctx.cwd);
+	const dirty = status.stdout.trim();
+	if (dirty === "") {
+		return pass("no_diff", `\`${check.cmd}\` left the worktree clean`);
+	}
+	return fail(
+		"no_diff",
+		`\`${check.cmd}\` left a dirty worktree`,
+		excerptOf(dirty),
+	);
+}
+
 function checkUnverifiable(check: UnverifiableCheck): CheckResult {
 	return {
 		status: "unverifiable",
@@ -441,10 +525,16 @@ export function runCheck(check: Check, ctx: CheckContext): CheckResult {
 			return checkFileExists(check, ctx);
 		case "file_absent":
 			return checkFileAbsent(check, ctx);
+		case "file_matches":
+			return checkFileMatches(check, ctx);
 		case "git_diff_nonempty":
 			return checkGitDiffNonempty(check, ctx);
+		case "no_diff":
+			return checkNoDiff(check, ctx);
 		case "json_path":
 			return checkJsonPath(check, ctx);
+		case "json_valid":
+			return checkJsonValid(check, ctx);
 		case "unverifiable":
 			return checkUnverifiable(check);
 	}

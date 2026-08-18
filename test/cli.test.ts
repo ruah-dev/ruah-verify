@@ -84,8 +84,12 @@ describe("ruah-verify CLI", () => {
 
 		const file = join(dir, ".ruah", "verify.json");
 		assert.ok(existsSync(file));
-		const criteria = JSON.parse(readFileSync(file, "utf-8")) as unknown[];
-		assert.equal(criteria.length, parsed.criteria);
+		const written = JSON.parse(readFileSync(file, "utf-8")) as {
+			criteria?: unknown[];
+		};
+		const list = Array.isArray(written) ? written : written.criteria;
+		assert.ok(Array.isArray(list));
+		assert.equal(list.length, parsed.criteria);
 	});
 
 	it("init refuses to overwrite without --force", () => {
@@ -261,5 +265,40 @@ describe("ruah-verify CLI", () => {
 		const res = run(["task"], dir);
 		assert.equal(res.status, 1);
 		assert.ok(res.stderr.includes("usage: ruah-verify task"));
+	});
+
+	it("report --format md renders a saved JSON report", () => {
+		const reportFile = join(dir, "last.json");
+		writeFileSync(
+			reportFile,
+			JSON.stringify({
+				tool: "@ruah-dev/verify",
+				toolVersion: "0.1.0",
+				schemaVersion: "0.1.0",
+				source: "x",
+				verifiedAt: "2026-08-18T00:00:00.000Z",
+				strict: false,
+				verdict: "pass",
+				verdicts: [
+					{
+						id: "readme",
+						description: "exists",
+						status: "pass",
+						evidence: { type: "file_exists", detail: "ok" },
+					},
+				],
+				summary: {
+					pass: true,
+					total: 1,
+					passed: 1,
+					failed: 0,
+					unverifiable: 0,
+				},
+			}),
+		);
+		const res = run(["report", reportFile, "--format", "md"], dir);
+		assert.equal(res.status, 0);
+		assert.match(res.stdout, /# ruah-verify: PASS/);
+		assert.match(res.stdout, /readme/);
 	});
 });

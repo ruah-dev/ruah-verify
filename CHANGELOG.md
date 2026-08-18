@@ -2,6 +2,20 @@
 
 All notable changes to `@ruah-dev/verify` are documented here.
 
+## Unreleased
+
+### Added
+
+- Check types: `file_matches`, `json_valid` (optional `@ruah-dev/schema` type),
+  `no_diff` (command then `git status --porcelain` must be empty).
+- Per-criterion `timeout` status (was folded into `fail`).
+- Parallel execution with stable declaration order; `--serial` escape hatch.
+- Criterion `cwd` must stay inside the verification root.
+- `ruah-verify init` detects node / rust / python / go stacks from manifests.
+- `ruah-verify report <file> --format md` for PR comments.
+- Report fields `verdict` (`pass` / `fail` / `pass-with-unverifiable`) and
+  `durationMs` per criterion. Existing `summary.pass` is unchanged.
+
 ## 0.1.0 — 2026-06-12
 
 Initial release.
