@@ -8,6 +8,8 @@ All notable changes to `@ruah-dev/verify` are documented here.
 
 ### Changed
 
+- Drop `@ruah-dev/cli` runtime dependency and postinstall hook. The engine
+  has zero runtime deps; install `@ruah-dev/cli` separately for `ruah verify`.
 - README and `--help` now lead with the §0.7 question ("Did the agent
   actually finish?"). Leading as a generic "run your tests" CLI was a
   positioning failure — `npm test` already does that. The identity is

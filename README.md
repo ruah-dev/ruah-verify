@@ -19,15 +19,16 @@ types nobody asked for:
 from a blank file.
 
 ```bash
-npm i -g @ruah-dev/verify          # also installs `ruah`
+npm i -g @ruah-dev/cli @ruah-dev/verify
 cd your-repo
 ruah verify init
 ruah verify run --json
+# or: ruah-verify run --json
 ```
 
-Requires Node.js >= 18. **Zero runtime dependencies** for the engine. Peer:
-`@ruah-dev/schema`. `@ruah-dev/cli` is a *front-door* install dep so `ruah verify`
-exists after `npm i -g @ruah-dev/verify`; the library does not import it.
+Requires Node.js >= 18. **Zero runtime dependencies.** Peer: `@ruah-dev/schema`.
+Install `@ruah-dev/cli` alongside for the `ruah verify` front door; the standalone
+`ruah-verify` binary works without it.
 
 ## JSON output
 
